@@ -1,0 +1,16 @@
+{
+    "name": "krake/api_dosificador",
+    "autoload": {
+        "psr-4": {
+            "Krake\\ApiDosificador\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "y"
+        }
+    ],
+    "require": {
+        "vlucas/phpdotenv": "^5.6"
+    }
+}
