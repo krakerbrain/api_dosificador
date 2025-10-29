@@ -34,45 +34,14 @@ try {
     $pet = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$pet) throw new Exception('Mascota no encontrada.');
 
-    // Crear tratamiento
+    // Crear tratamiento (sin generar dosis)
     $stmt = $pdo->prepare("
         INSERT INTO treatments (pet_id, catalog_id, dosis, frecuencia, duracion, observaciones)
-        VALUES (?, ?, ?, ?, ?, ?)");
+        VALUES (?, ?, ?, ?, ?, ?)
+    ");
     $stmt->execute([$pet['id'], $catalog_id, $dosis, $frecuencia, $duracion, $obs]);
-    $treatment_id = $pdo->lastInsertId();
 
-    // Intentar generar dosis automáticas
-    $pdo->beginTransaction();
-    $intervaloHoras = 0;
-
-    // Extrae número de horas si la frecuencia es tipo "cada 12h"
-    if (preg_match('/(\d+)\s*h/i', $frecuencia, $m)) {
-        $intervaloHoras = (int)$m[1];
-    }
-
-    $inicio = new DateTime();
-    for ($i = 0; $i < $duracion; $i++) {
-        $dia = clone $inicio;
-        $dia->modify("+{$i} days");
-
-        if ($intervaloHoras > 0) {
-            for ($h = 0; $h < 24; $h += $intervaloHoras) {
-                $scheduled = clone $dia;
-                $scheduled->setTime($h, 0);
-                $stmt = $pdo->prepare("INSERT INTO doses (treatment_id, scheduled_at) VALUES (?, ?)");
-                $stmt->execute([$treatment_id, $scheduled->format('Y-m-d H:i:s')]);
-            }
-        } else {
-            // si no hay frecuencia válida, una dosis por día
-            $stmt = $pdo->prepare("INSERT INTO doses (treatment_id, scheduled_at) VALUES (?, ?)");
-            $stmt->execute([$treatment_id, $dia->format('Y-m-d 09:00:00')]);
-        }
-    }
-
-    $pdo->commit();
-
-    echo json_encode(['success' => true, 'message' => 'Tratamiento y dosis creados correctamente.']);
+    echo json_encode(['success' => true, 'message' => 'Tratamiento creado correctamente (sin dosis aún).']);
 } catch (Throwable $e) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
     echo json_encode(['success' => false, 'message' => 'Error: ' . $e->getMessage()]);
 }
